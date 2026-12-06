@@ -177,6 +177,25 @@
   .req-status.ok { color: var(--mint); }
   .req-status.err { color: #ff6b81; }
 
+  /* 고객 상담: 소제목 / FAQ(박스 없음) / 문의 양식 */
+  .sub-title { font-size: 1.2rem; color: var(--text); margin: 8px 0 16px; }
+  .faq { margin-bottom: 56px; }
+  .faq-item { margin-bottom: 22px; max-width: 40em; }
+  .faq-q { font-weight: 700; color: var(--mint); font-size: 1.1rem; }
+  .faq-a { color: var(--text); margin-top: 4px; }
+
+  .inq-form { max-width: 700px; }                       /* 입력칸 크기는 기존과 같게 유지 */
+  .inq-note { color: var(--mint); margin-top: 16px; font-weight: 500; }
+  .inq-form textarea {
+    width: 100%; min-height: 220px; padding: 14px;
+    font: 400 16px/1.7 var(--body);        /* 16px: 아이폰 입력 시 확대 방지 */
+    color: var(--text); background: #000;
+    border: 1px solid var(--mint-dim); border-radius: 4px;
+    resize: vertical;                      /* 세로로만 크기 조절 가능 */
+  }
+  .inq-form textarea:focus { outline: none; border-color: var(--mint); box-shadow: 0 0 0 3px rgba(62,232,220,.25); }
+  .inq-form textarea.bad { border-color: #ff6b81; }
+
   footer {
     text-align: center; padding: 28px 16px;
     border-top: 1px solid var(--mint-dim);
@@ -278,7 +297,32 @@
   <!-- 고객 상담 (내용은 나중에 채우기) -->
   <section class="page" id="support">
     <h2>고객 상담</h2>
-    <div class="empty">내용을 준비 중이에요.</div>
+
+    <!-- 자주 묻는 질문(FAQ): 박스 없이 배경 위에 바로 표시 / 새 질문은 faq-item 블록을 복사해서 추가 -->
+    <h3 class="sub-title">자주 묻는 질문</h3>
+    <div class="faq">
+      <div class="faq-item">
+        <p class="faq-q">Q. 이거 왜 만들었나요?</p>
+        <p class="faq-a">A. 제 리뷰보고 새로운 게임을 시작하거나 시간을 아끼게 하기 위해서.</p>
+      </div>
+    </div>
+
+    <!-- 문의 양식: 게임 신청과 같은 형식 / 전송하면 내 이메일로 도착 -->
+    <h3 class="sub-title">문의 양식</h3>
+    <form id="inquiryForm" class="req-form inq-form" novalidate>
+      <!-- 스팸 방지용 숨김 칸 -->
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+
+      <label for="inqContact">전화번호 또는 이메일(답변 전송용)</label>
+      <input id="inqContact" name="contact" type="text" required maxlength="80" placeholder="예) 010-1234-5678 또는 name@example.com" autocomplete="off">
+
+      <label for="inqText">문의</label>
+      <textarea id="inqText" name="message" rows="9" maxlength="2000" required placeholder="문의 내용을 입력해 주세요."></textarea>
+
+      <button type="submit" class="btn" id="inqBtn">전송</button>
+      <p id="inqStatus" class="req-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="inq-note">질문에 대한 답은 자주 묻는 질문에 추가 될 수 있습니다</p>
   </section>
 </main>
 
@@ -385,6 +429,74 @@
       showStatus('인터넷 연결을 확인하고 다시 시도해 주세요.', 'err');
     }
     reqBtn.disabled = false;
+  });
+
+  // ===== 문의 양식 → 내 이메일로 전송 (위의 ACCESS_KEY를 같이 사용) =====
+  const inqForm = document.getElementById('inquiryForm');
+  const inqContact = document.getElementById('inqContact');
+  const inqText = document.getElementById('inqText');
+  const inqBtn = document.getElementById('inqBtn');
+  const inqStatus = document.getElementById('inqStatus');
+
+  function showInq(msg, type) {
+    inqStatus.textContent = msg;
+    inqStatus.className = 'req-status ' + type;
+  }
+
+  inqForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = inqText.value.trim();
+    const contact = inqContact.value.trim();
+    inqContact.classList.remove('bad');
+    inqText.classList.remove('bad');
+
+    // 연락처(전화번호 또는 이메일)와 문의 내용 확인
+    const isPhone = /^[0-9\-\s+]{9,20}$/.test(contact);
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    if (!isPhone && !isEmail) {
+      inqContact.classList.add('bad');
+      inqContact.focus();
+      showInq('전화번호 또는 이메일을 정확히 입력해 주세요.', 'err');
+      return;
+    }
+    if (text.length < 2) {
+      inqText.classList.add('bad');
+      inqText.focus();
+      showInq('문의 내용을 입력해 주세요.', 'err');
+      return;
+    }
+    if (ACCESS_KEY === 'YOUR_ACCESS_KEY_HERE') {
+      showInq('아직 이메일 연결이 안 됐어요. 코드의 ACCESS_KEY를 먼저 입력해 주세요.', 'err');
+      return;
+    }
+
+    inqBtn.disabled = true;
+    showInq('보내는 중...', 'ok');
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: ACCESS_KEY,
+          subject: '[PLAYLOG] 고객 문의',          // 받는 메일 제목
+          from_name: 'PLAYLOG 고객 문의',
+          contact: contact,
+          email: isEmail ? contact : undefined,      // 이메일이면 메일에서 바로 답장 가능
+          message: text,
+          botcheck: inqForm.elements.botcheck.checked
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        inqForm.reset();
+        showInq('문의가 전달됐어요. 고마워요!', 'ok');
+      } else {
+        showInq('전송에 실패했어요. 잠시 뒤 다시 시도해 주세요.', 'err');
+      }
+    } catch (err) {
+      showInq('인터넷 연결을 확인하고 다시 시도해 주세요.', 'err');
+    }
+    inqBtn.disabled = false;
   });
 </script>
 </body>
