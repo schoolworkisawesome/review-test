@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레이로그</title>
+<!-- 구글 폰트: 제목용(Orbitron), 본문용(Noto Sans KR). 불러오지 못하면 기본 글꼴로 대체됨 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  /* ===== 색상·글꼴 변수 (여기만 바꾸면 전체 분위기가 바뀜) ===== */
+  :root {
+    --bg: #000000;          /* 배경: 검정 */
+    --panel: #071010;       /* 패널 배경 */
+    --mint: #3ee8dc;        /* 포인트: 민트 */
+    --mint-dim: #1a8a85;    /* 어두운 민트 (테두리용) */
+    --text: #d9fffc;        /* 본문 글자 */
+    --muted: #7fa8a6;       /* 보조 글자 */
+    --head: "Orbitron", "Noto Sans KR", sans-serif;
+    --body: "Noto Sans KR", system-ui, sans-serif;
+    --nav-h: 64px;          /* 상단 메뉴 높이 */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;                /* 메뉴 클릭 시 부드럽게 이동 */
+    scroll-padding-top: var(--nav-h);       /* 고정 메뉴에 제목이 가려지지 않게 */
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.7;
+    /* 사이버 느낌의 격자 배경 */
+    background-image:
+      linear-gradient(rgba(62,232,220,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(62,232,220,.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* 키보드로 이동할 때 보이는 테두리 */
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+
+  /* ===== 상단 메뉴 ===== */
+  header {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px;
+    background: rgba(0,0,0,.88);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--mint-dim);
+  }
+  .logo {
+    font-family: var(--head); font-weight: 900; font-size: 1.1rem;
+    color: var(--mint); text-decoration: none; letter-spacing: .05em;
+  }
+  nav ul { display: flex; gap: 6px; list-style: none; }
+  nav a {
+    display: block; padding: 8px 14px;
+    color: var(--text); text-decoration: none; font-weight: 500;
+    border: 1px solid transparent; border-radius: 4px;
+  }
+  nav a:hover, nav a.active { color: var(--bg); background: var(--mint); }
+
+  /* 햄버거 버튼 (휴대폰에서만 보임) */
+  .menu-btn {
+    display: none; background: none; color: var(--mint);
+    border: 1px solid var(--mint); border-radius: 4px;
+    font-size: 1.3rem; width: 44px; height: 44px; cursor: pointer;
+  }
+
+  /* ===== 첫 화면(히어로) ===== */
+  .hero {
+    min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: calc(var(--nav-h) + 24px) 24px 48px;
+    max-width: 1000px; margin: 0 auto;
+  }
+  .hero h1 {
+    font-family: var(--head); font-weight: 900;
+    font-size: clamp(2.6rem, 11vw, 6.5rem);
+    line-height: 1.05; color: var(--mint);
+    text-shadow: 0 0 24px rgba(62,232,220,.45);
+    position: relative;
+  }
+  /* 제목에 글리치(지직거림) 효과: 페이지 열릴 때 한 번만 실행 */
+  .hero h1::before, .hero h1::after {
+    content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%;
+    overflow: hidden; pointer-events: none;
+  }
+  .hero h1::before { color: #fff; animation: glitch1 .9s steps(2) 1; clip-path: inset(0 0 55% 0); }
+  .hero h1::after  { color: #00a8a0; animation: glitch2 .9s steps(2) 1; clip-path: inset(55% 0 0 0); }
+  @keyframes glitch1 { 0%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 100%{transform:translateX(0)} }
+  @keyframes glitch2 { 0%{transform:translateX(6px)} 50%{transform:translateX(-6px)} 100%{transform:translateX(0)} }
+
+  .hero p { margin: 22px 0 30px; max-width: 34em; color: var(--muted); font-size: 1.1rem; }
+  .btn {
+    align-self: flex-start;
+    padding: 14px 28px; font: 700 1rem var(--body);
+    color: var(--bg); background: var(--mint);
+    border: none; border-radius: 4px; text-decoration: none;
+    box-shadow: 0 0 20px rgba(62,232,220,.4);
+  }
+  .btn:hover { background: #fff; }
+
+  /* ===== 각 메뉴 구역 ===== */
+  section.page {
+    max-width: 1000px; margin: 0 auto;
+    padding: 80px 24px; min-height: 70vh;
+  }
+  section.page h2 {
+    font-family: var(--head); font-size: clamp(1.6rem, 6vw, 2.4rem);
+    color: var(--mint); margin-bottom: 24px;
+  }
+  /* 내용이 비어 있는 구역 표시 */
+  .empty {
+    border: 1px dashed var(--mint-dim); border-radius: 6px;
+    background: var(--panel);
+    padding: 48px 20px; text-align: center; color: var(--muted);
+  }
+
+  /* 소개 문구 */
+  .intro-text {
+    border-left: 3px solid var(--mint);
+    background: var(--panel);
+    padding: 24px 22px;
+    font-size: clamp(1.1rem, 4vw, 1.4rem);
+    font-weight: 500;
+    max-width: 34em;
+  }
+
+  /* 리뷰 카드 목록 (화면 폭에 맞춰 칸 수가 자동으로 바뀜) */
+  .review-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .review-card {
+    background: var(--panel);
+    border: 1px solid var(--mint-dim);
+    border-radius: 6px;
+    padding: 22px 20px;
+  }
+  .review-card h3 { font-size: 1.3rem; color: var(--mint); }
+  .review-card .playtime { margin: 4px 0 16px; color: var(--muted); font-size: .95rem; }
+  .review-card .quote { border-left: 3px solid var(--mint); padding-left: 12px; font-weight: 500; }
+
+  /* 게임 신청 폼 */
+  .form-lead { color: var(--muted); margin-bottom: 20px; max-width: 34em; }
+  .req-form {
+    display: flex; flex-direction: column; gap: 8px;
+    max-width: 520px;
+    background: var(--panel);
+    border: 1px solid var(--mint-dim); border-radius: 6px;
+    padding: 24px 20px;
+  }
+  .req-form label { font-weight: 500; margin-top: 8px; }
+  .req-form input[type="text"],
+  .req-form input[type="tel"],
+  .req-form input[type="email"] {
+    width: 100%; padding: 12px 14px;
+    font: 400 16px var(--body);            /* 16px: 아이폰에서 입력 시 확대되는 것 방지 */
+    color: var(--text); background: #000;
+    border: 1px solid var(--mint-dim); border-radius: 4px;
+  }
+  .req-form input:focus { outline: none; border-color: var(--mint); box-shadow: 0 0 0 3px rgba(62,232,220,.25); }
+  .req-form input.bad { border-color: #ff6b81; }
+  .req-form .hp { position: absolute; left: -9999px; }
+  .form-note { color: var(--muted); font-size: .88rem; margin-top: 8px; }
+  .req-form .btn { align-self: stretch; margin-top: 12px; cursor: pointer; }
+  .req-form .btn:disabled { opacity: .6; cursor: wait; }
+  .req-status { min-height: 1.5em; font-weight: 500; }
+  .req-status.ok { color: var(--mint); }
+  .req-status.err { color: #ff6b81; }
+
+  footer {
+    text-align: center; padding: 28px 16px;
+    border-top: 1px solid var(--mint-dim);
+    color: var(--muted); font-size: .9rem;
+  }
+
+  /* ===== 휴대폰 화면 (폭 700px 이하) ===== */
+  @media (max-width: 700px) {
+    .menu-btn { display: block; }
+    nav {
+      position: absolute; top: var(--nav-h); left: 0; right: 0;
+      background: rgba(0,0,0,.96);
+      border-bottom: 1px solid var(--mint-dim);
+      display: none;                       /* 평소엔 숨김 */
+    }
+    nav.open { display: block; }           /* 버튼 누르면 펼침 */
+    nav ul { flex-direction: column; padding: 10px 16px 16px; }
+    nav a { padding: 14px; font-size: 1.05rem; }
+    section.page { padding: 56px 20px; }
+  }
+
+  /* 움직임 줄이기 설정을 쓰는 사용자 배려 */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero h1::before, .hero h1::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 상단 고정 메뉴 ===== -->
+<header>
+  <a href="#top" class="logo">PLAYLOG</a>
+  <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+  <nav id="nav" aria-label="주요 메뉴">
+    <ul>
+      <li><a href="#intro">소개</a></li>
+      <li><a href="#reviews">리뷰</a></li>
+      <li><a href="#request">게임 신청</a></li>
+      <li><a href="#support">고객 상담</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- 첫 화면 -->
+  <div class="hero">
+    <h1 data-text="PLAYLOG">PLAYLOG</h1>
+    <p>그냥 게임을 좋아하는 사람이 직접 해보면서 굴러 보고 쓰는 리뷰들.</p>
+    <a class="btn" href="#reviews">리뷰 보러 가기</a>
+  </div>
+
+  <!-- 소개 (내용은 나중에 채우기) -->
+  <section class="page" id="intro">
+    <h2>소개</h2>
+    <!-- 소개 문구: 내용을 바꾸려면 아래 글만 수정하세요 -->
+    <p class="intro-text">직접 10시간 이상 플레이 해보고 일반인의 시점으로 리뷰를 씁니다.</p>
+  </section>
+
+  <!-- 리뷰 전시 (내용은 나중에 채우기) -->
+  <section class="page" id="reviews">
+    <h2>리뷰</h2>
+    <!-- 리뷰 카드 목록: 새 리뷰는 아래 article 블록을 복사해서 추가하세요 -->
+    <div class="review-list">
+      <article class="review-card">
+        <h3>성 키우기</h3>
+        <p class="playtime">플레이타임 10+시간</p>
+        <p class="quote">'필요한 것은 충분한 배터리와 압도적인 시간'</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 게임 신청 (내용은 나중에 채우기) -->
+  <section class="page" id="request">
+    <h2>게임 신청</h2>
+    <p class="form-lead">리뷰가 보고 싶은 게임을 알려 주세요. 신청 내용은 제 이메일로 바로 전달돼요.</p>
+
+    <!-- 신청 폼: 전송하면 아래 스크립트가 Web3Forms를 통해 내 이메일로 보냅니다 -->
+    <form id="requestForm" class="req-form" novalidate>
+      <!-- 스팸 방지용 숨김 칸 (사람은 못 보고, 자동 프로그램만 채움) -->
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+
+      <label for="reqGame">원하는 게임 이름</label>
+      <input id="reqGame" name="game" type="text" required maxlength="80" placeholder="예) 마인크래프트" autocomplete="off">
+
+      <label for="reqPhone">전화번호</label>
+      <input id="reqPhone" name="phone" type="tel" required inputmode="tel" maxlength="20" placeholder="예) 010-1234-5678" autocomplete="tel">
+
+      <label for="reqEmail">이메일</label>
+      <input id="reqEmail" name="email" type="email" required maxlength="80" placeholder="예) name@example.com" autocomplete="email">
+
+      <p class="form-note">연락처는 신청 확인 용도로만 쓰여요. 초등학생은 보호자와 함께 신청해 주세요.</p>
+
+      <button type="submit" class="btn" id="reqBtn">신청 보내기</button>
+      <p id="reqStatus" class="req-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- 고객 상담 (내용은 나중에 채우기) -->
+  <section class="page" id="support">
+    <h2>고객 상담</h2>
+    <div class="empty">내용을 준비 중이에요.</div>
+  </section>
+</main>
+
+<footer>© 2026 PLAY LOG</footer>
+
+<script>
+  // ===== 휴대폰 메뉴 열고 닫기 =====
+  const menuBtn = document.getElementById('menuBtn');
+  const nav = document.getElementById('nav');
+
+  menuBtn.addEventListener('click', () => {
+    const isOpen = nav.classList.toggle('open');       // 열림/닫힘 전환
+    menuBtn.setAttribute('aria-expanded', isOpen);     // 접근성 정보 갱신
+    menuBtn.textContent = isOpen ? '✕' : '☰';          // 아이콘 바꾸기
+  });
+
+  // 메뉴를 누르면 해당 위치로 이동(CSS가 부드럽게 처리)하고, 휴대폰 메뉴는 닫기
+  nav.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      nav.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.textContent = '☰';
+    });
+  });
+
+  // ===== 현재 보고 있는 구역의 메뉴를 민트색으로 표시 =====
+  const sections = document.querySelectorAll('section.page');
+  const links = document.querySelectorAll('nav a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });   // 화면 가운데쯤 왔을 때 감지
+
+  sections.forEach(sec => observer.observe(sec));
+
+  // ===== 게임 신청 폼 → 내 이메일로 전송 =====
+  // 1) https://web3forms.com 에서 내 이메일을 입력하면 ACCESS KEY가 메일로 옵니다.
+  // 2) 아래 따옴표 안에 그 키를 붙여 넣으세요.
+  const ACCESS_KEY = 'YOUR_ACCESS_KEY_HERE';
+
+  const form = document.getElementById('requestForm');
+  const reqBtn = document.getElementById('reqBtn');
+  const reqStatus = document.getElementById('reqStatus');
+
+  // 안내 문구 보여주기 (ok = 성공, err = 오류)
+  function showStatus(msg, type) {
+    reqStatus.textContent = msg;
+    reqStatus.className = 'req-status ' + type;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();                                   // 페이지가 새로고침되지 않게 막기
+    const d = Object.fromEntries(new FormData(form));     // 입력값 모으기
+
+    // 입력 확인: 빈 칸이 있으면 그 칸을 빨갛게 표시
+    form.querySelectorAll('input[required]').forEach(i => i.classList.remove('bad'));
+    const checks = [
+      ['game',  d.game.trim().length > 0],
+      ['phone', /^[0-9\-\s+]{9,20}$/.test(d.phone.trim())],
+      ['email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())]
+    ];
+    const wrong = checks.filter(c => !c[1]);
+    if (wrong.length) {
+      wrong.forEach(c => form.elements[c[0]].classList.add('bad'));
+      form.elements[wrong[0][0]].focus();
+      showStatus('빨간 칸을 다시 확인해 주세요.', 'err');
+      return;
+    }
+
+    // 접근 키를 아직 안 넣었을 때
+    if (ACCESS_KEY === 'YOUR_ACCESS_KEY_HERE') {
+      showStatus('아직 이메일 연결이 안 됐어요. 코드의 ACCESS_KEY를 먼저 입력해 주세요.', 'err');
+      return;
+    }
+
+    reqBtn.disabled = true;
+    showStatus('보내는 중...', 'ok');
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: ACCESS_KEY,
+          subject: '[PLAYLOG] 게임 신청: ' + d.game.trim(),   // 받는 메일 제목
+          from_name: 'PLAYLOG 게임 신청',
+          game: d.game.trim(),
+          phone: d.phone.trim(),
+          email: d.email.trim(),
+          botcheck: d.botcheck ? true : false
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        form.reset();
+        showStatus('신청이 전달됐어요! 고마워요 :)', 'ok');
+      } else {
+        showStatus('전송에 실패했어요. 잠시 뒤 다시 시도해 주세요.', 'err');
+      }
+    } catch (err) {
+      showStatus('인터넷 연결을 확인하고 다시 시도해 주세요.', 'err');
+    }
+    reqBtn.disabled = false;
+  });
+</script>
+</body>
+</html>
